@@ -20,7 +20,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import org.orekit.errors.OrekitException;
 
-/** Java HTTP backend: returns JSON and serves the CesiumJS dashboard. */
 public class OrbitServer implements AutoCloseable {
     private final SatelliteCatalog catalog;
     private final HttpServer server;
@@ -110,7 +109,6 @@ public class OrbitServer implements AutoCloseable {
     }
 
     private void handleApi(HttpExchange exchange, String path) throws IOException {
-        // Avoid a catalog fetch for a health check or unknown endpoint.
         if (path.equals("/api/health")) {
             respondJson(exchange, 200, Map.of("status", "ok", "backend", "Java"));
             return;
@@ -138,7 +136,6 @@ public class OrbitServer implements AutoCloseable {
                 try {
                     positions.add(OrbitMath.position(satellite, time));
                 } catch (IllegalArgumentException | OrekitException invalid) {
-                    // A single invalid element set may be omitted.
                 }
             }
             respondJson(exchange, 200, Map.of("time", time.toString(), "positions", positions,
