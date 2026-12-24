@@ -1,0 +1,10 @@
+target/
+orbit.jar
+.cache/
+.DS_Store
+.idea/
+.vscode/
+*.class
+.venv/
+__pycache__/
+*.pyc

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Orbit | Satellite Tracker</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.124/Build/Cesium/Widgets/widgets.css">
+  <link rel="stylesheet" href="/static/style.css">
+  <script>window.CESIUM_BASE_URL="https://cdn.jsdelivr.net/npm/cesium@1.124/Build/Cesium/";</script>
+  <script defer src="https://cdn.jsdelivr.net/npm/cesium@1.124/Build/Cesium/Cesium.js"></script>
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Orbit</h1>
+      <span>Satellite tracker</span>
+    </div>
+    <div class="top-right">
+      <span id="status" class="source-indicator"><i></i> Connecting</span>
+    </div>
+  </header>
+
+  <main>
+    <aside class="catalog">
+      <div class="section-heading">
+        <h2>Satellites</h2>
+        <span id="count" class="count">—</span>
+      </div>
+      <label class="field-label" for="group">Category</label>
+      <select id="group">
+        <option value="stations">Space stations</option>
+        <option value="science">Science satellites</option>
+        <option value="weather">Weather satellites</option>
+        <option value="gps-ops">GPS constellation</option>
+      </select>
+      <input id="search" type="search" placeholder="Search name or NORAD ID" aria-label="Search satellites">
+
+      <div class="list-heading"><span>Satellite</span><span>NORAD ID</span></div>
+      <div id="list" class="sat-list"></div>
+
+      <div class="source-note">
+        <a href="https://celestrak.org/NORAD/elements/" target="_blank" rel="noreferrer">Source: CelesTrak GP data</a>
+        <small id="sourceTime">Loading catalog…</small>
+        <small id="sourceMessage">SGP4 model estimates</small>
+      </div>
+    </aside>
+
+    <section class="workspace" aria-label="Orbital visualization">
+      <div class="globe-toolbar">
+        <h2>Orbital view</h2>
+        <div class="map-actions">
+          <button id="focus" title="Focus selected satellite">Focus satellite</button>
+          <button id="resetView" title="Reset camera">Reset view</button>
+        </div>
+      </div>
+      <div class="globe-wrap">
+        <div id="globe"></div>
+        <div id="mapMessage" role="status">Initializing globe…</div>
+      </div>
+      <div class="legend">
+        <span><i class="dot selected-dot"></i> Selected</span>
+        <span><i class="dot other-dot"></i> Other satellites</span>
+        <span><i class="line"></i> 90-min orbit</span>
+        <span><i class="line ground"></i> Ground track</span>
+        <span><i class="dot observer-dot"></i> Observer</span>
+      </div>
+    </section>
+
+    <aside class="details">
+      <div class="section-heading">
+        <h2>Satellite details</h2>
+      </div>
+      <h3 id="satName">Select a satellite</h3>
+      <p id="satId" class="muted mono">NORAD —</p>
+
+      <dl class="metrics">
+        <div><dt>Altitude</dt><dd><strong id="altitude">—</strong> <small>km</small></dd></div>
+        <div><dt>Velocity</dt><dd><strong id="velocity">—</strong> <small>km/s</small></dd></div>
+        <div><dt>Inclination</dt><dd><strong id="inclination">—</strong></dd></div>
+        <div><dt>Orbital period</dt><dd><strong id="period">—</strong> <small>min</small></dd></div>
+        <div><dt>Latitude</dt><dd><strong id="latitude">—</strong></dd></div>
+        <div><dt>Longitude</dt><dd><strong id="longitude">—</strong></dd></div>
+      </dl>
+      <div class="epoch">
+        <span>Element epoch (UTC)</span>
+        <b id="epoch">—</b>
+      </div>
+
+      <div class="divider"></div>
+      <h2>Overhead passes</h2>
+      <p class="muted">Above 10° elevation in the next 24 hours.</p>
+      <label class="field-label" for="city">Observer location</label>
+      <select id="city">
+        <option value="47.6062,-122.3321">Seattle, WA</option>
+        <option value="45.5152,-122.6784">Portland, OR</option>
+        <option value="37.7749,-122.4194">San Francisco, CA</option>
+        <option value="40.7128,-74.0060">New York, NY</option>
+        <option value="51.5074,-0.1278">London, UK</option>
+        <option value="35.6762,139.6503">Tokyo, Japan</option>
+        <option value="custom">Custom coordinates</option>
+      </select>
+      <div id="custom" hidden>
+        <div class="coord-inputs">
+          <label>Latitude<input id="customLat" type="number" min="-90" max="90" step="any" value="47.6062"></label>
+          <label>Longitude<input id="customLon" type="number" min="-180" max="180" step="any" value="-122.3321"></label>
+        </div>
+      </div>
+      <button class="primary" id="predict">Calculate passes</button>
+      <div id="passes" aria-live="polite"><p class="muted">Select a location and calculate.</p></div>
+      <small class="caveat">Geometric estimates; sunlight, terrain and weather are not modeled. Not for navigation or mission operations.</small>
+    </aside>
+
+    <section class="timeline" aria-label="Time simulation controls">
+      <div class="clock">
+        <span>Simulation time (UTC)</span>
+        <strong id="clock">—</strong>
+        <small id="timeMode">Real-time clock · modeled positions</small>
+      </div>
+      <div class="time-controls">
+        <button id="play" aria-label="Pause simulation">Ⅱ</button>
+        <select id="speed" aria-label="Simulation speed">
+          <option value="1">1×</option>
+          <option value="10">10×</option>
+          <option value="60">60×</option>
+          <option value="300">300×</option>
+        </select>
+        <div class="slider-container">
+          <input type="range" id="timeSlider" min="-1440" max="1440" value="0" step="1" aria-label="Time offset in minutes">
+          <div class="ticks"><span>−24h</span><span>Now / reference</span><span>+24h</span></div>
+        </div>
+        <span id="offset">+0 min</span>
+        <button id="now">Return to now</button>
+      </div>
+    </section>
+  </main>
+  <footer>SGP4 orbital propagation <span>•</span> CesiumJS</footer>
+</body>
+</html>
