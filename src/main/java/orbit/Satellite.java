@@ -6,7 +6,6 @@ import org.orekit.propagation.analytical.tle.TLE;
 import org.orekit.propagation.analytical.tle.TLEPropagator;
 import org.orekit.utils.PVCoordinates;
 
-/** A single catalog entry: its name, orbital elements, and SGP4/SDP4 model. */
 public class Satellite {
     private final String name;
     private final TLE elements;
@@ -33,7 +32,6 @@ public class Satellite {
         return Instant.parse(elements.getDate().toString(OrbitalTime.utc()) + "Z");
     }
 
-    /** TLEPropagator implementations are mutable, so protect concurrent access. */
     public synchronized PVCoordinates propagate(Instant time) {
         return propagator.getPVCoordinates(OrbitalTime.absolute(time));
     }
