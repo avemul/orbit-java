@@ -23,10 +23,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.zip.GZIPInputStream;
 
-/**
- * Retrieves and parses CelesTrak TLEs. A group is fetched at most every two hours.
- * An archived snapshot is used when the source is unavailable.
- */
 public class SatelliteCatalog {
     public static final Map<String, String> GROUPS = Map.of(
             "stations", "Space stations", "science", "Science satellites",
@@ -79,7 +75,6 @@ public class SatelliteCatalog {
                 Satellite satellite = new Satellite(name, one, two);
                 result.put(satellite.getId(), satellite);
             } catch (RuntimeException invalidElements) {
-                // A malformed or unsupported entry should not discard the entire catalog.
             }
         }
         if (result.isEmpty()) {
@@ -101,7 +96,6 @@ public class SatelliteCatalog {
             try {
                 return fromJson(Files.readString(cacheDirectory.resolve(group + ".json")));
             } catch (RuntimeException | IOException ignored) {
-                // Fall back to the bundled snapshot.
             }
         }
         try (InputStream input = getClass().getResourceAsStream("/data/" + group + ".json")) {
@@ -147,7 +141,6 @@ public class SatelliteCatalog {
             Files.move(temporary, cacheDirectory.resolve(group + ".json"),
                     StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException ignored) {
-            // A read-only deployment can still use the in-memory cache.
         }
     }
 
