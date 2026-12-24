@@ -14,10 +14,6 @@ import org.orekit.time.OffsetModel;
 import org.orekit.time.TimeScalesFactory;
 import org.orekit.time.UTCScale;
 
-/**
- * Common UTC conversion. Orekit needs leap-second offsets to interpret TLE epochs.
- * The bundled IANA table is a public data file, not a live Earth orientation feed.
- */
 public final class OrbitalTime {
     private static final UTCScale UTC = loadUtc();
 
