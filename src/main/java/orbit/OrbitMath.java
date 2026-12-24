@@ -7,9 +7,8 @@ import java.util.List;
 import org.hipparchus.geometry.euclidean.threed.Vector3D;
 import org.orekit.utils.PVCoordinates;
 
-/** Orbit computation, coordinate conversion, and pass prediction. */
 public final class OrbitMath {
-    private static final double EARTH_RADIUS = 6378.137; // km, WGS84 equatorial radius
+    private static final double EARTH_RADIUS = 6378.137; 
     private static final double F = 1 / 298.257223563;
     private static final double E2 = F * (2 - F);
 
@@ -19,16 +18,11 @@ public final class OrbitMath {
                            double alt, double speed) { }
     public record Geodetic(double lat, double lon, double alt) { }
 
-    // Public pass result is named to match the existing JavaScript API.
     public record Pass(String rise, String peak_time, String set,
                        double max_elevation, double duration_seconds,
                        boolean clipped_start, boolean clipped_end) { }
 
-    /**
-     * Orekit returns TEME position (meters) and velocity (meters/second).
-     * Rotate the TEME vector using Greenwich mean sidereal time into an
-     * approximate Earth-fixed frame; UTC approximates UT1 here.
-     */
+
     public static Position position(Satellite satellite, Instant time) {
         PVCoordinates pv = satellite.propagate(time);
         Vector3D r = pv.getPosition().scalarMultiply(0.001);
@@ -48,7 +42,6 @@ public final class OrbitMath {
                 geo.lat(), geo.lon(), geo.alt(), speed);
     }
 
-    /** Vallado-style GMST polynomial (radians), using UTC in place of UT1. */
     static double siderealAngle(Instant time) {
         double jd = 2440587.5 + (time.getEpochSecond() + time.getNano() / 1e9) / 86400.0;
         double t = (jd - 2451545.0) / 36525.0;
@@ -59,7 +52,6 @@ public final class OrbitMath {
         return ((radians % fullTurn) + fullTurn) % fullTurn;
     }
 
-    /** Convert a Cartesian vector (km) to WGS84 latitude, longitude and altitude. */
     public static Geodetic geodetic(double x, double y, double z) {
         double horizontal = Math.hypot(x, y);
         double longitude = Math.atan2(y, x);
@@ -77,7 +69,6 @@ public final class OrbitMath {
         return new Geodetic(Math.toDegrees(latitude), Math.toDegrees(longitude), altitude);
     }
 
-    /** Convert the observer's geodetic location at sea level to kilometers. */
     public static double[] observerXYZ(double lat, double lon) {
         double p = Math.toRadians(lat), l = Math.toRadians(lon);
         double n = EARTH_RADIUS / Math.sqrt(1 - E2 * Math.pow(Math.sin(p), 2));
@@ -88,7 +79,6 @@ public final class OrbitMath {
         };
     }
 
-    /** Angle of the satellite above a local observer's geometric horizon. */
     public static double elevation(Satellite satellite, Instant time, double lat, double lon) {
         double[] r = position(satellite, time).xyz();
         double[] o = observerXYZ(lat, lon);
@@ -102,7 +92,6 @@ public final class OrbitMath {
         return Math.toDegrees(Math.atan2(up, Math.hypot(east, north)));
     }
 
-    /** Calculate a 90-minute trajectory in 30-second steps (181 samples). */
     public static List<Position> trajectory(Satellite satellite, Instant time) {
         List<Position> points = new ArrayList<>();
         for (int seconds = 0; seconds <= 90 * 60; seconds += 30) {
@@ -111,7 +100,6 @@ public final class OrbitMath {
         return points;
     }
 
-    /** Find the crossing of the elevation threshold by binary search. */
     private static Instant crossing(Satellite satellite, Instant a, Instant b,
                                     double lat, double lon, double minimum) {
         boolean aAbove = elevation(satellite, a, lat, lon) >= minimum;
@@ -145,10 +133,6 @@ public final class OrbitMath {
                 clippedStart, clippedEnd);
     }
 
-    /**
-     * Detect visibility windows above 10 degrees, sampling every 20 seconds.
-     * Refine crossings and local peak to approximately one second.
-     */
     public static List<Pass> predictPasses(Satellite satellite, Instant start,
                                            double lat, double lon) {
         final double minimum = 10;
